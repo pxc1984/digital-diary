@@ -12,7 +12,16 @@ npm ci
 npm run dev
 ```
 
-Команда `npm run build` создаёт статический сайт в `frontend/dist`. Workflow GitHub Actions публикует эту папку при пуше в `main`, когда в настройках репозитория в **Pages → Source** выбрано **GitHub Actions**.
+Команда `npm run build` создаёт статический сайт в `frontend/dist`.
+
+Production работает на https://diary.ysapunova.ru. GitHub Actions проверяет сборку для pull request, а при пуше в `main` собирает образ в GHCR и обновляет его тег в `pxc1984/homelab`; дальше Argo CD выкатывает новую версию в k3s.
+
+Локальная проверка production-образа:
+
+```sh
+docker build -t digital-diary frontend
+docker run --rm -p 8080:8080 digital-diary
+```
 
 ## Данные
 
