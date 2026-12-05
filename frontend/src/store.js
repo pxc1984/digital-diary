@@ -1,7 +1,10 @@
 import { asDate, dateKey } from './dates.js';
 import { galleryAssets, projectSections, safeLink } from './journal-data.js';
+import { authStore } from './auth.js';
 
-const storageKey = 'moy-ritm:v1';
+export const legacyStorageKey = 'moy-ritm:v1';
+export const migrationStorageKey = 'moy-ritm:server-migration:v1';
+const storageKey = legacyStorageKey;
 export const newId = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const categories = ['study', 'work', 'creative', 'voice', 'training', 'home', 'other'];
 const string = value => typeof value === 'string';
@@ -118,6 +121,74 @@ export function validateData(value) {
   return value;
 }
 
+export function createHttpDiaryAdapter({
+  auth = authStore,
+  storage = globalThis.localStorage,
+  request = (...args) => globalThis.fetch(...args),
+  today = dateKey
+} = {}) {
+  function checkAuthorized(response) {
+    if (response.status === 401) {
+      auth.expire();
+      throw new Error('Сессия истекла. Войди снова.');
+    }
+    return response;
+  }
+
+  return {
+    async load() {
+      if (!auth.getToken()) {
+        auth.expire();
+        throw new Error('Требуется вход.');
+      }
+      const response = checkAuthorized(await request('/api/v1/state', {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${auth.getToken()}` }
+      }));
+      if (response.status === 404) {
+        const saved = storage.getItem(legacyStorageKey);
+        let legacy;
+        if (saved !== null) {
+          try {
+            legacy = validateData(JSON.parse(saved));
+          } catch {
+            legacy = undefined;
+          }
+        }
+        if (legacy && !storage.getItem(migrationStorageKey)) {
+          await this.save(legacy);
+          storage.removeItem(legacyStorageKey);
+          storage.setItem(migrationStorageKey, 'done');
+          return legacy;
+        }
+        const initial = starterState(today());
+        await this.save(initial);
+        storage.setItem(migrationStorageKey, 'done');
+        return initial;
+      }
+      if (!response.ok) throw new Error('Не удалось загрузить данные.');
+      const state = validateData(await response.json());
+      storage.setItem(migrationStorageKey, 'done');
+      return state;
+    },
+    async save(state) {
+      if (!auth.getToken()) {
+        auth.expire();
+        throw new Error('Требуется вход.');
+      }
+      const response = checkAuthorized(await request('/api/v1/state', {
+        method: 'PUT',
+        headers: {
+          Authorization: `Bearer ${auth.getToken()}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(state)
+      }));
+      if (!response.ok) throw new Error('Не удалось сохранить данные.');
+    }
+  };
+}
+
 export const localDiaryAdapter = {
   async load() {
     const saved = localStorage.getItem(storageKey);
@@ -133,5 +204,5 @@ export const localDiaryAdapter = {
   }
 };
 
-// The UI uses load/save through this boundary. A future adapter can use HTTP.
-export const diaryStore = localDiaryAdapter;
+export const httpDiaryAdapter = createHttpDiaryAdapter();
+export const diaryStore = httpDiaryAdapter;
