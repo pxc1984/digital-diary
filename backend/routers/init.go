@@ -6,6 +6,7 @@ import (
 
 	"github.com/pxc1984/digital-diary/backend/models/db"
 	v1 "github.com/pxc1984/digital-diary/backend/routers/api/v1"
+	mcprouter "github.com/pxc1984/digital-diary/backend/routers/mcp"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
@@ -25,5 +26,6 @@ func NormalRoutes() http.Handler {
 		_, _ = w.Write([]byte(`{"status":"healthy"}`))
 	})
 	router.Mount("/api/v1", v1.Routes())
+	router.Handle("/mcp", mcprouter.NewHandler())
 	return router
 }
