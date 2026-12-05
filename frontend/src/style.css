@@ -204,6 +204,14 @@ dialog::backdrop { background: rgb(30 45 39 / 38%); }
 .form-error { color: #9c3e4e; font-size: 13px; }
 #status:not(:empty) { position: fixed; bottom: 17px; right: 17px; padding: 10px 16px; border-radius: 12px; background: var(--green); color: white; z-index: 3; box-shadow: var(--shadow); font-size: 13px; }
 
+.auth-shell { display: grid; place-items: center; min-height: 100dvh; padding: 24px 14px; }
+.auth-card { width: min(100%, 380px); padding: 28px; }
+.auth-card .brand { margin-bottom: 20px; }
+.auth-card h1 { font: 400 42px/1.1 'Oranienbaum', Georgia, serif; color: #1d3215; }
+.auth-form { display: grid; gap: 14px; margin-top: 20px; }
+.auth-form .primary { width: 100%; }
+.auth-switch { width: 100%; margin-top: 10px; }
+
 @media (max-width: 835px) {
   .journal-layout { gap: 15px; padding-inline: 16px; grid-template-columns: 176px minmax(0, 1fr); }
   .card { padding: 17px; }

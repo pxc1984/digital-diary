@@ -4,6 +4,7 @@ import { button, dayData, escape, itemData, labels } from './ui.js';
 import { focusCards, habitCard, monthCard, rewardShop, sectionHero, weekStrip, wordOfDay } from './journal-views.js';
 import { effectiveRewards, wallet, wordsFor } from './journal-data.js';
 export { button, escape, labels } from './ui.js';
+export { authView } from './auth-view.js';
 
 export const pages = {
   today: ['Главная', 'today'], week: ['Неделя и задачи', 'calendar'], goals: ['Цели', 'target'],
@@ -41,7 +42,7 @@ export function header(page) {
       <div class="nav-group"><p>Проекты</p>${links(['french', 'growth', 'creative', 'health', 'care', 'goals', 'vocal'])}</div>
     </nav>
     ${button('settings', 'Настройки и данные', { symbol: 'gear', style: 'rail-settings', title: 'Настройки и данные' })}
-    <p class="storage-note"><span></span>Записи сохранены в этом браузере</p>
+    <p class="storage-note"><span></span>Записи сохранены в аккаунте</p>
   </div></header>`;
 }
 

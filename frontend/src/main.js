@@ -15,9 +15,10 @@ import { booksView, growthExtras, healthView, mealLabels, symptoms } from './col
 import { journalControls } from './journal-controls.js';
 import { practiceShell, warmupQuestions, wordQuestions } from './practice.js';
 import { diaryStore, newId, validateData } from './store.js';
+import { authStore } from './auth.js';
 import { importCalendar } from './calendar.js';
 import {
-  button, creativeView, escape, goalView, header, ideaTags, labels, pages,
+  authView, button, creativeView, escape, goalView, header, ideaTags, labels, pages,
   randomIdea, searchBar, searchResults, taskRows, tasksFor, todayView, vocalView, weekdayOptions, weekView
 } from './views.js';
 
@@ -33,6 +34,8 @@ let announcement;
 let submitting = false;
 let practice;
 let currentView;
+let authenticating = false;
+let ticker;
 const view = {
   month: monthKey(selectedDay), timeline: false, shop: false, focusRange: 'day',
   wordTab: 'words', wordInner: 'dictionary', growthTab: 'english', projectTab: null, contentTab: 'ideas', contentRange: 'month', contentPlatform:'all',
@@ -48,7 +51,15 @@ function say(message) {
   announcement = setTimeout(() => { status.textContent = ''; }, 4500);
 }
 
+function showAuth(mode = 'login') {
+  state = undefined;
+  practice = undefined;
+  if (dialog.open) dialog.close();
+  app.innerHTML = authView(mode);
+}
+
 function render() {
+  if (!authStore.getToken()) return showAuth();
   const page = currentPage();
   const focus = document.activeElement;
   if (currentView && currentView !== page) view.projectTab = null;
@@ -313,7 +324,7 @@ function downloadBackup() {
 }
 
 function importBackup() {
-  editor('Восстановить дневник', '<p class="dialog-description">Данные из файла заменят записи в этом браузере.</p><label class="field"><span>Файл резервной копии</span><input type="file" name="file" accept=".json,application/json" required></label>', async values => {
+  editor('Восстановить дневник', '<p class="dialog-description">Данные из файла заменят записи в аккаунте.</p><label class="field"><span>Файл резервной копии</span><input type="file" name="file" accept=".json,application/json" required></label>', async values => {
     const restored = validateData(JSON.parse(await values.get('file').text()));
     await change(next => {
       for (const key of Object.keys(next)) delete next[key];
@@ -468,7 +479,33 @@ app.addEventListener('input', event => {
   }
 });
 
-app.addEventListener('submit', event => {
+app.addEventListener('submit', async event => {
+  if (event.target.matches('[data-auth-form]')) {
+    event.preventDefault();
+    if (authenticating) return;
+    const form = event.target;
+    const mode = form.dataset.mode;
+    const values = new FormData(form);
+    const error = form.querySelector('.form-error');
+    const submitButton = form.querySelector('[type=submit]');
+    error.hidden = true;
+    authenticating = true;
+    submitButton.disabled = true;
+    try {
+      const credentials = { login: formText(values, 'login'), password: String(values.get('password') ?? '') };
+      await (mode === 'register' ? authStore.register(credentials) : authStore.login(credentials));
+      await start();
+    } catch (issue) {
+      if (form.isConnected) {
+        error.textContent = issue.message || (mode === 'register' ? 'Не удалось зарегистрироваться.' : 'Не удалось войти.');
+        error.hidden = false;
+      }
+    } finally {
+      authenticating = false;
+      submitButton.disabled = false;
+    }
+    return;
+  }
   if (event.target.matches('[data-start-focus]')) {
     event.preventDefault();
     saveFocus(event.target.elements.focus.value.trim());
@@ -729,12 +766,14 @@ const actions = {
   'delete-vocal': () => removeConfirm('Убрать еженедельный повтор?', 'Отмеченные занятия сохранятся в дневнике.',
     () => change(next => { next.vocal = null; })),
   'import-calendar': calendarEditor,
-  settings: () => editor('Данные дневника', '<p class="dialog-description">Дневник хранит записи в этом браузере. Чтобы перенести их на другое устройство, скачай копию и открой её там.</p><div class="settings-grid">' +
+  settings: () => editor('Данные дневника', '<p class="dialog-description">Дневник хранит записи в аккаунте. Резервную копию можно скачать и восстановить здесь.</p><div class="settings-grid">' +
     button('backup', 'Скачать копию', { symbol: 'note', style: 'outline' }) +
     button('restore', 'Восстановить копию', { symbol: 'inbox', style: 'outline' }) +
     button('import-calendar', 'Импорт календаря', { symbol: 'calendar', style: 'outline' }) +
-    button('open-warmup', 'Разминка', {symbol:'idea',style:'outline'}) + '</div>'),
+    button('open-warmup', 'Разминка', {symbol:'idea',style:'outline'}) +
+    button('logout', 'Выйти', {style:'danger'}) + '</div>'),
   'open-warmup':()=>{dialog.close();practice={stage:'intro'};render();window.scrollTo(0,0);},
+  logout: () => { authStore.logout(); showAuth(); },
   backup: downloadBackup,
   restore: importBackup
 };
@@ -790,6 +829,10 @@ document.addEventListener('click', event => {
   const search = app.querySelector('[data-search]');
   if (search && !search.contains(event.target)) search.querySelector('#journal-results').hidden = true;
   const target = event.target.closest('[data-action]');
+  if (target?.dataset.action === 'auth-mode' && !authenticating) {
+    showAuth(target.dataset.mode);
+    return;
+  }
   if (!target || !state || submitting) return;
   actions[target.dataset.action]?.(target);
 });
@@ -801,14 +844,20 @@ window.addEventListener('hashchange', () => {
 });
 
 async function start() {
+  if (!authStore.getToken()) {
+    showAuth();
+    return;
+  }
   try {
     state = await diaryStore.load();
     if (!location.hash && state.warmupOpened !== dateKey()) practice={stage:'intro'};
     render();
-    setInterval(tick, 250);
+    ticker ??= setInterval(tick, 250);
   } catch {
-    app.innerHTML = '<main class="shell"><section class="card empty-card"><h1>Дневник не загрузился</h1><p>Проверь, разрешено ли этому сайту сохранять данные в браузере.</p></section></main>';
+    if (!authStore.getToken()) return;
+    app.innerHTML = '<main class="shell"><section class="card empty-card"><h1>Дневник не загрузился</h1><p>Не удалось получить данные с сервера. Попробуй обновить страницу.</p></section></main>';
   }
 }
 
+authStore.onUnauthorized = () => showAuth();
 start();
