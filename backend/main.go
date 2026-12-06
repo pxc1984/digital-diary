@@ -7,6 +7,10 @@ import (
 	"os/signal"
 	"syscall"
 
+	// CalDAV servers reference IANA timezone ids in iCalendar data; embed the
+	// timezone database because the distroless image ships no zoneinfo.
+	_ "time/tzdata"
+
 	"github.com/pxc1984/digital-diary/backend/cmd"
 )
 

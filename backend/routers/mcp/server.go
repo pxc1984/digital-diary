@@ -77,7 +77,8 @@ func safeErrorResult(result *sdk.CallToolResult) bool {
 	}
 	code := payload.Error.Code
 	switch code {
-	case "unauthorized", "not_found", "invalid_state", "conflict", "invalid_credentials", "internal":
+	case "unauthorized", "not_found", "invalid_state", "conflict", "invalid_credentials", "internal",
+		"calendar_not_configured", "calendar_unavailable":
 		return true
 	default:
 		return false

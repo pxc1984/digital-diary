@@ -318,3 +318,13 @@
   .mobile-calendar { display: inline-flex; }
   .month-card { scroll-margin-top: 12px; }
 }
+.calendar-events { display: grid; gap: 5px; margin-top: 9px; }
+.calendar-event { display: flex; align-items: baseline; gap: 8px; width: 100%; min-width: 0; text-align: left;
+  border: 1px dashed #cdd7c6; border-radius: 9px; background: #f2f5ee; padding: 6px 10px; font-size: 12px; color: var(--text); }
+.calendar-event time { flex: none; font-size: 10px; font-weight: 700; color: var(--green); white-space: nowrap; }
+.calendar-event-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; }
+.calendar-event small { color: var(--muted); font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.calendar-event .calendar-repeat { margin-left: auto; color: var(--muted); }
+.week-calendar .calendar-events { margin-top: 8px; }
+.calendar-details p { margin: 6px 0; font-size: 13px; }
+.calendar-details small { color: var(--muted); }

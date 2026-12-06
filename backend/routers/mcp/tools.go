@@ -57,4 +57,28 @@ func registerTools(server *sdk.Server) {
 		Name: "diary_delete_goal", Description: "Delete one goal without deleting tasks referenced by its steps. Returns the deleted ID and new state version.",
 		Annotations: &sdk.ToolAnnotations{DestructiveHint: &DESTRUCTIVE, OpenWorldHint: &CLOSED_WORLD},
 	}, deleteGoal)
+	sdk.AddTool(server, &sdk.Tool{
+		Name: "calendar_get_settings", Description: "Report the account's connected CalDAV calendar: configured flag, server URL, username, and calendar path. The password is never returned.",
+		Annotations: &sdk.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: &CLOSED_WORLD},
+	}, getCalendarSettings)
+	sdk.AddTool(server, &sdk.Tool{
+		Name: "calendar_set_settings", Description: "Probe a CalDAV server, store the connection, and auto-select the first writable calendar unless calendar_path is provided. Returns the exposed calendars.",
+		Annotations: &sdk.ToolAnnotations{DestructiveHint: &DESTRUCTIVE, OpenWorldHint: &CLOSED_WORLD},
+	}, setCalendarSettings)
+	sdk.AddTool(server, &sdk.Tool{
+		Name: "calendar_list_events", Description: "List parsed events of the connected CalDAV calendar in a [start,end) window. Recurring events are expanded into occurrences; all-day events use date strings, timed events use RFC 3339 UTC instants.",
+		Annotations: &sdk.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: &CLOSED_WORLD},
+	}, listCalendarEvents)
+	sdk.AddTool(server, &sdk.Tool{
+		Name: "calendar_create_event", Description: "Create an event on the connected CalDAV calendar and return it with its UID.",
+		Annotations: &sdk.ToolAnnotations{DestructiveHint: &NOT_DESTRUCTIVE, OpenWorldHint: &CLOSED_WORLD},
+	}, createCalendarEvent)
+	sdk.AddTool(server, &sdk.Tool{
+		Name: "calendar_update_event", Description: "Merge the provided fields into one stored CalDAV event selected by uid; omitted fields keep their values and a moved start keeps the duration unless end is provided.",
+		Annotations: &sdk.ToolAnnotations{DestructiveHint: &DESTRUCTIVE, OpenWorldHint: &CLOSED_WORLD},
+	}, updateCalendarEvent)
+	sdk.AddTool(server, &sdk.Tool{
+		Name: "calendar_delete_event", Description: "Delete one event from the connected CalDAV calendar by uid. Recurrence masters are deleted whole, not per occurrence.",
+		Annotations: &sdk.ToolAnnotations{DestructiveHint: &DESTRUCTIVE, OpenWorldHint: &CLOSED_WORLD},
+	}, deleteCalendarEvent)
 }

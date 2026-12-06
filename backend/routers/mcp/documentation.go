@@ -63,6 +63,21 @@ Goal fields are ` + "`id,title,category,deadline,start,steps`" + `. Deadline and
 
 Task and goal mutations use load-modify-validate-compare-and-swap with a bounded retry. They therefore preserve unrelated changes made concurrently by the browser or another MCP client. A mutation that exhausts retries returns ` + "`conflict`" + `; get fresh state and retry intentionally.
 
+### Calendar (CalDAV)
+
+Each account may connect exactly one external CalDAV calendar. The connection (URL, username, password, calendar collection path) is stored server-side; the password is encrypted at rest and is never returned by any tool. Calendar tools never modify the diary document, and diary tools never touch the calendar.
+
+An event occurrence is ` + "`{uid,summary,description,location,status,allDay,start,end,recurrenceId,recurrenceRule}`" + `. ` + "`allDay`" + ` events use ` + "`YYYY-MM-DD`" + ` strings for ` + "`start`" + ` and exclusive ` + "`end`" + `; timed events use RFC 3339 UTC instants. Recurring events are expanded into their occurrences inside the requested window, each carrying the master ` + "`uid`" + ` and its own ` + "`recurrenceId`" + `. Editing or deleting a recurring event by ` + "`uid`" + ` always affects the whole series.
+
+- ` + "`calendar_get_settings({access_token})`" + `: returns ` + "`{configured,url,username,calendar_path}`" + `, or ` + "`configured=false`" + ` when no calendar is connected.
+- ` + "`calendar_set_settings({access_token,url,username?,password?,calendar_path?})`" + `: probes the server, stores the connection, and returns ` + "`{configured,calendars:[{path,name,readOnly}]}`" + `. ` + "`url`" + ` may be the server root, a principal URL, or a calendar collection URL; without ` + "`calendar_path`" + ` the first writable calendar is selected.
+- ` + "`calendar_list_events({access_token,start,end,timezone?})`" + `: returns ` + "`{events,count}`" + ` for the exclusive window [start,end). Bounds are ` + "`YYYY-MM-DD`" + ` dates or ISO datetimes; ` + "`timezone`" + ` (IANA name, for example ` + "`Europe/Moscow`" + `) interprets date-only bounds and defaults to UTC. Windows are limited to 370 days.
+- ` + "`calendar_create_event({access_token,event,timezone?})`" + `: stores ` + "`{summary,start,end?,allDay?,description?,location?}`" + ` and returns ` + "`{event}`" + `. Without ` + "`end`" + ` the event lasts one hour, or one day when ` + "`allDay`" + `. For all-day events pass ` + "`YYYY-MM-DD`" + ` bounds.
+- ` + "`calendar_update_event({access_token,uid,summary?,start?,end?,allDay?,description?,location?,timezone?})`" + `: merges provided fields into the stored event. Omitted fields keep their values; empty ` + "`description`" + `/` + "`location`" + ` clear them; a moved start keeps the duration unless ` + "`end`" + ` is also provided. Returns ` + "`{event}`" + `.
+- ` + "`calendar_delete_event({access_token,uid})`" + `: deletes the event and returns ` + "`{uid}`" + `.
+
+Additional error codes: ` + "`calendar_not_configured`" + ` (connect a calendar first with ` + "`calendar_set_settings`" + `) and ` + "`calendar_unavailable`" + ` (the CalDAV server is unreachable, rejected the credentials, or exposed no calendar). The connected calendar is external state: events created here appear in the user's other calendar applications.
+
 ## Complete state model
 
 The minimal new document is:
@@ -111,8 +126,10 @@ Every tool execution error has MCP ` + "`isError=true`" + ` and text containing 
 - ` + "`invalid_credentials`" + `: login failed. Do not retry repeatedly with guessed credentials.
 - ` + "`not_found`" + `: requested task/goal does not exist, or a delete/update requires missing state.
 - ` + "`invalid_state`" + `: the document or entity violates the schema or validation rules. No write occurred.
-- ` + "`conflict`" + `: expected_version is stale, creation found an existing state, or bounded mutation retries were exhausted. No requested write was committed by the failed call.
+- ` + "`conflict`" + `: expected_version is stale, creation found an existing state, bounded mutation retries were exhausted, or the calendar event changed on the CalDAV server during an edit. No requested write was committed by the failed call.
 - ` + "`internal`" + `: database, token issuance, or another server failure. The safe message contains no credentials or token.
+- ` + "`calendar_not_configured`" + `: the account has no connected CalDAV calendar; offer ` + "`calendar_set_settings`" + `.
+- ` + "`calendar_unavailable`" + `: the CalDAV server could not be reached, rejected the stored credentials, or exposed no calendar. No diary data was changed.
 
 Malformed JSON and schema-invalid tool arguments are also tool errors; correct the argument shape shown by tools/list. Tools never require reading source code to discover their inputs.
 `

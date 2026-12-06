@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	calendar_model "github.com/pxc1984/digital-diary/backend/models/calendar"
 	"github.com/pxc1984/digital-diary/backend/models/db"
 	state_model "github.com/pxc1984/digital-diary/backend/models/state"
 	"github.com/pxc1984/digital-diary/backend/models/user"
@@ -41,7 +42,9 @@ func TestMain(m *testing.M) {
 
 func prepareTestEnv(t testing.TB) {
 	t.Helper()
-	_, err := db.GetEngine(context.Background()).Where("1 = 1").Delete(new(state_model.DiaryState))
+	_, err := db.GetEngine(context.Background()).Where("1 = 1").Delete(new(calendar_model.CalendarAccount))
+	require.NoError(t, err)
+	_, err = db.GetEngine(context.Background()).Where("1 = 1").Delete(new(state_model.DiaryState))
 	require.NoError(t, err)
 	_, err = db.GetEngine(context.Background()).Where("1 = 1").Delete(new(user.User))
 	require.NoError(t, err)

@@ -1,4 +1,5 @@
 import { asDate, dateKey, displayDate, formatDay, monthDays, monthKey, shiftDay, weekStart } from './dates.js';
+import { eventsForDay, formatEventTime } from './caldav.js';
 import { dogTrail, icon } from './visuals.js';
 import { button, dayData, escape, itemData, labels } from './ui.js';
 import { focusCards, habitCard, monthCard, rewardShop, sectionHero, weekStrip, wordOfDay } from './journal-views.js';
@@ -89,6 +90,21 @@ function dateControl(day, unit = 'day') {
 
 function category(key) {
   return `<span class="tag ${key}">${labels[key]}</span>`;
+}
+
+// Rows of the connected CalDAV calendar for one day.
+export function calendarRows(events, day) {
+  const dayEvents = eventsForDay(events ?? [], day);
+  if (!dayEvents.length) return '';
+  return `<div class="calendar-events">${dayEvents.map(event =>
+    `<button type="button" class="calendar-event" data-action="calendar-event"
+      data-uid="${escape(event.uid)}" data-start="${escape(event.start)}"
+      title="${escape(event.summary)}${event.location ? ` · ${event.location}` : ''}">
+      <time>${escape(formatEventTime(event))}</time>
+      <span class="calendar-event-title">${escape(event.summary)}</span>
+      ${event.location ? `<small>${escape(event.location)}</small>` : ''}
+      ${event.recurrenceRule ? '<span class="calendar-repeat" title="Повторяется" aria-hidden="true">↻</span>' : ''}
+    </button>`).join('')}</div>`;
 }
 
 export function taskRows(tasks) {
@@ -202,6 +218,7 @@ export function todayView(state, day, view) {
         ${button('day-mode', 'По времени', {symbol:'clock', style:view.timeline ? 'primary' : 'outline',data:'data-mode="time"'})}
       </div>
       ${view.timeline ? timelineView(tasks, day) : taskGroup(otherTasks, day, true) + taskGroup(otherTasks, day, false)}
+      ${view.calendar?.events ? `<h3 class="caps plan-list-title">Из календаря</h3>${calendarRows(view.calendar.events, day)}` : ''}
     </section>
     <section class="card reflection-card"><div class="card-heading"><div><h2>Итог дня</h2><p>Что получилось сегодня?</p></div></div>
       ${note.reflection ? `<p class="note-preview">${escape(note.reflection)}</p>` : ''}
@@ -244,20 +261,22 @@ function pageHeading(title, description, actions = '') {
   return `<div class="page-heading"><div><h1>${title}</h1><p>${description}</p></div><div class="heading-actions">${actions}</div></div>`;
 }
 
-export function weekView(state, day) {
+export function weekView(state, day, calendar) {
   const monday = weekStart(day);
   const days = Array.from({ length: 7 }, (_, index) => shiftDay(monday, index));
   const weekly=state.tasks.filter(item=>item.date>=monday&&item.date<=days.at(-1));
   return `${sectionHero('Неделя и задачи','ma semaine','Пары, встречи и гибкие дела на семь дней.','calendar',[
     [weekly.length,'в плане недели'],[weekly.filter(item=>item.done).length,'выполнено']
   ],'sage')}
-    <div class="week-controls">${dateControl(day,'week')}${button('import-calendar','Импорт .ics',{symbol:'calendar',style:'outline'})}</div>
+    <div class="week-controls">${dateControl(day,'week')}${button('calendar-settings','Календарь CalDAV',{symbol:'calendar',style:'outline',title:'Подключить внешний календарь'})}${button('import-calendar','Импорт .ics',{symbol:'calendar',style:'outline'})}</div>
     <div class="week-grid">${days.map(key => {
       const tasks = tasksFor(state, key);
+      const events = calendar?.events ? calendarRows(calendar.events, key) : '';
       return `<section class="card week-day ${key === dateKey() ? 'current' : ''}">
         <div class="card-heading"><button class="day-link" type="button" data-action="open-day" ${dayData(key)}><strong>${formatDay(key, { weekday: 'long' })}</strong><span>${displayDate(key)}</span></button>
         ${button('new-task', '', { symbol: 'plus', style: 'icon-button', title: `Добавить задачу на ${displayDate(key)}`, data: dayData(key) })}</div>
         ${tasks.length ? taskRows(tasks) : '<p class="empty-inline">Свободный день</p>'}
+        ${events ? `<div class="week-calendar">${events}</div>` : ''}
       </section>`;
     }).join('')}</div>`;
 }

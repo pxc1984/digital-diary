@@ -15,6 +15,7 @@ type migration struct {
 var migrations = []migration{
 	{description: "create users", migrate: v1CreateUsers},
 	{description: "create per-user diary state", migrate: v2CreateDiaryState},
+	{description: "create per-user calendar account", migrate: v3CreateCalendarAccount},
 }
 
 // Version stores the current schema version.

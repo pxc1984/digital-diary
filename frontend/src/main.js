@@ -8,7 +8,7 @@ import '@fontsource/cormorant-garamond/cyrillic-400-italic.css';
 import '@fontsource/cormorant-garamond/latin-400-italic.css';
 import './style.css';
 import './journal.css';
-import { dateKey, displayDate, formatDay, monthKey, shiftDay, shiftMonth } from './dates.js';
+import { dateKey, displayDate, formatDay, monthKey, shiftDay, shiftMonth, weekStart } from './dates.js';
 import { clockText, projectSections, projectsFor, stopwatchSeconds, wordsFor } from './journal-data.js';
 import { habitsView, projectView, wordPage } from './journal-views.js';
 import { booksView, growthExtras, healthView, mealLabels, symptoms } from './collections.js';
@@ -16,6 +16,7 @@ import { journalControls } from './journal-controls.js';
 import { practiceShell, warmupQuestions, wordQuestions } from './practice.js';
 import { diaryStore, newId, validateData } from './store.js';
 import { authStore } from './auth.js';
+import { calendarClient, eventDay, formatEventTime } from './caldav.js';
 import { importCalendar } from './calendar.js';
 import {
   authView, button, creativeView, escape, goalView, header, ideaTags, labels, pages,
@@ -39,7 +40,8 @@ let ticker;
 const view = {
   month: monthKey(selectedDay), timeline: false, shop: false, focusRange: 'day',
   wordTab: 'words', wordInner: 'dictionary', growthTab: 'english', projectTab: null, contentTab: 'ideas', contentRange: 'month', contentPlatform:'all',
-  bookTab:'want', healthTab:'training', healthInner:'training', speechPrompt:0, speechEnd:0
+  bookTab:'want', healthTab:'training', healthInner:'training', speechPrompt:0, speechEnd:0,
+  calendar: { events: [], start: '', end: '', loading: false, failed: 0 }
 };
 
 const currentPage = () => Object.hasOwn(pages, location.hash.slice(1)) ? location.hash.slice(1) : 'today';
@@ -54,6 +56,7 @@ function say(message) {
 function showAuth(mode = 'login') {
   state = undefined;
   practice = undefined;
+  Object.assign(view.calendar, { events: [], start: '', end: '', loading: false, failed: 0 });
   if (dialog.open) dialog.close();
   app.innerHTML = authView(mode);
 }
@@ -73,7 +76,7 @@ function render() {
     ${view.growthTab === 'english' ? wordPage(state,'en',view) : view.growthTab==='books' ? booksView(state,view.bookTab) : project('grow')}`;
   const views = {
     today: () => todayView(state, selectedDay, view),
-    week: () => weekView(state, selectedDay),
+    week: () => weekView(state, selectedDay, view.calendar),
     habits: () => habitsView(state, selectedDay, view.month),
     french: () => wordPage(state, 'fr', view),
     growth,
@@ -101,6 +104,34 @@ function render() {
       next?.focus({ preventScroll: true });
     }
   }
+  ensureCalendarEvents();
+}
+
+// Window of date keys visible on the Today and Week pages. The margins cover
+// local days spilling over UTC midnight in extreme timezones.
+function calendarWindow() {
+  const today = dateKey();
+  const monday = weekStart(selectedDay);
+  const lower = [selectedDay, today, monday].reduce((a, b) => a < b ? a : b);
+  const upper = [selectedDay, today, shiftDay(monday, 6)].reduce((a, b) => a > b ? a : b);
+  return [shiftDay(lower, -1), shiftDay(upper, 2)];
+}
+
+// Loads the connected CalDAV occurrences once per window; the result is kept
+// in memory and the page renders again when it arrives.
+function ensureCalendarEvents() {
+  if (!state || !['today', 'week'].includes(currentPage())) return;
+  const [from, until] = calendarWindow();
+  const cache = view.calendar;
+  if (cache.loading || (cache.failed && Date.now() - cache.failed < 60000)) return;
+  if (cache.start && cache.start <= from && cache.end >= until) return;
+  cache.loading = true;
+  calendarClient.events(from, until).then(({ events }) => {
+    Object.assign(cache, { events, start: from, end: until, loading: false, failed: 0 });
+    render();
+  }).catch(() => {
+    Object.assign(cache, { loading: false, failed: Date.now() });
+  });
 }
 
 function change(edit) {
@@ -353,6 +384,40 @@ function calendarEditor() {
     });
     say(count ? `Добавлено событий: ${count}` : 'Новых событий нет');
   }, { submitText: 'Импортировать' });
+}
+
+// Connects an external CalDAV calendar; saving probes the server first.
+async function calendarSettings() {
+  let account = { configured: false };
+  let known = [];
+  try {
+    account = await calendarClient.account();
+    if (account.configured) known = await calendarClient.discover({}).then(data => data.calendars ?? []).catch(() => []);
+  } catch { /* let the user type from scratch */ }
+  const options = [['', 'Автоматически — первый доступный'],
+    ...known.map(item => [item.path, `${item.name || 'Календарь'}${item.readOnly ? ' (только чтение)' : ''}`])];
+  editor('Календарь CalDAV', '<p class="dialog-description">События из внешнего календаря появятся на «Сегодня» и «Неделя». Пароль хранится на сервере.</p>' +
+    formField('Адрес сервера', 'url', account.url ?? '', { required: true, hint: 'Например https://dav.example.com/' }) +
+    `<div class="form-grid">${formField('Логин', 'username', account.username ?? '')}
+    ${formField('Пароль', 'password', '', { type: 'password', hint: account.configured ? 'Оставь пустым, чтобы не менять' : '' })}</div>` +
+    optionsField('Календарь', 'calendarPath', options, account.calendarPath ?? ''),
+  async values => {
+    try {
+      await calendarClient.save({
+        url: requiredText(values, 'url', 'Укажи адрес сервера.'),
+        username: formText(values, 'username'),
+        password: String(values.get('password') ?? ''),
+        calendarPath: formText(values, 'calendarPath')
+      });
+    } catch (issue) {
+      throw new Error(issue.message === 'Календарь недоступен.' ? 'Не удалось подключиться: проверь адрес, логин и пароль.' : issue.message);
+    }
+    Object.assign(view.calendar, { events: [], start: '', end: '', loading: false, failed: 0 });
+    say('Календарь подключён');
+  }, {
+    submitText: 'Подключить',
+    extra: account.configured ? button('calendar-disconnect', 'Отключить', { style: 'danger' }) : ''
+  });
 }
 
 function openDay(day) {
@@ -766,10 +831,42 @@ const actions = {
   'delete-vocal': () => removeConfirm('Убрать еженедельный повтор?', 'Отмеченные занятия сохранятся в дневнике.',
     () => change(next => { next.vocal = null; })),
   'import-calendar': calendarEditor,
+  'calendar-settings': calendarSettings,
+  'calendar-disconnect': () => removeConfirm('Отключить календарь?', 'События исчезнут с экранов дневника. В самом календаре ничего не изменится.',
+    async () => {
+      try {
+        await calendarClient.remove();
+      } catch (issue) {
+        say(issue.message);
+        return;
+      }
+      Object.assign(view.calendar, { events: [], start: '', end: '', loading: false, failed: 0 });
+      dialog.close();
+      render();
+      say('Календарь отключён');
+    }),
+  'calendar-event': target => {
+    const event = view.calendar.events?.find(item =>
+      item.uid === target.dataset.uid && item.start === target.dataset.start);
+    if (!event) return;
+    const day = eventDay(event);
+    const lines = [
+      `${displayDate(day)} · ${formatEventTime(event)}`,
+      event.location ? `Место: ${event.location}` : '',
+      event.description || ''
+    ].filter(Boolean);
+    editor('Событие календаря', `<div class="calendar-details">
+      <h3>${escape(event.summary)}</h3>
+      ${lines.map(line => `<p>${escape(line)}</p>`).join('')}
+      ${event.recurrenceRule ? `<p><small>Повторяется: ${escape(event.recurrenceRule)}</small></p>` : ''}
+      <p><small>Событие из внешнего календаря — правки вносятся в самом календаре.</small></p>
+    </div>`, null, { extra: button('close', 'Закрыть', { style: 'outline' }) });
+  },
   settings: () => editor('Данные дневника', '<p class="dialog-description">Дневник хранит записи в аккаунте. Резервную копию можно скачать и восстановить здесь.</p><div class="settings-grid">' +
     button('backup', 'Скачать копию', { symbol: 'note', style: 'outline' }) +
     button('restore', 'Восстановить копию', { symbol: 'inbox', style: 'outline' }) +
     button('import-calendar', 'Импорт календаря', { symbol: 'calendar', style: 'outline' }) +
+    button('calendar-settings', 'Календарь CalDAV', { symbol: 'calendar', style: 'outline' }) +
     button('open-warmup', 'Разминка', {symbol:'idea',style:'outline'}) +
     button('logout', 'Выйти', {style:'danger'}) + '</div>'),
   'open-warmup':()=>{dialog.close();practice={stage:'intro'};render();window.scrollTo(0,0);},

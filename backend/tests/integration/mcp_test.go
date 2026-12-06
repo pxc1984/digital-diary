@@ -197,6 +197,8 @@ func TestMCPExposesDocumentedToolsAndResources(t *testing.T) {
 		"diary_get_documentation", "diary_login", "diary_get_state", "diary_replace_state",
 		"diary_list_tasks", "diary_create_task", "diary_update_task", "diary_delete_task",
 		"diary_list_goals", "diary_create_goal", "diary_update_goal", "diary_delete_goal",
+		"calendar_get_settings", "calendar_set_settings", "calendar_list_events",
+		"calendar_create_event", "calendar_update_event", "calendar_delete_event",
 	}, names)
 
 	resources, err := session.ListResources(ctx, nil)
