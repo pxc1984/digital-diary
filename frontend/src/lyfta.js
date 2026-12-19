@@ -41,7 +41,7 @@ export function mergeWorkouts(previous = [], rows) {
 }
 
 export function lyftaStats(rows, period, today = dateKey()) {
-  const start = period === 'all' ? '' : shiftDay(today, 1 - Number(period));
+  const start = period === 'all' ? '' : period === 'month' ? today.slice(0,8)+'01' : shiftDay(today, 1 - Number(period));
   const sessions = rows.filter(row => {
     const day = row.performedAt.slice(0,10);
     return day >= start && day <= today;

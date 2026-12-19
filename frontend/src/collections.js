@@ -6,7 +6,9 @@ import { icon } from './visuals.js';
 import { lyftaStats, savedLyfta, lyftaKey } from './lyfta.js';
 import { authStore } from './auth.js';
 
-function lyftaPanel(period = 'all') {
+import { trendChart, muscleChart } from './lyfta-charts.js';
+
+function lyftaPanel(period = 'all', metric = 'count') {
   let rows;
   try { rows = savedLyfta(lyftaKey(authStore.getToken())); }
   catch { return '<section class="card">Не удалось открыть историю Lyfta в этом браузере. Проверь доступ к хранилищу сайта и обнови страницу.</section>'; }
@@ -16,10 +18,17 @@ function lyftaPanel(period = 'all') {
     <div class="card-heading"><h2>Статистика Lyfta</h2>
       ${button('lyfta-import','Импортировать JSON',{symbol:'plus'})}</div>
     ${!rows.length ? '<p>Загрузи файл с тренировками Lyfta из чата. Здесь появятся сводка, частые упражнения и история занятий.</p>' : `
-      <div class="plan-tabs">${tabs('lyfta-period',[['7','7 дней'],['30','30 дней'],['all','Вся история']],period)}</div>
+      <div class="plan-tabs">${tabs('lyfta-period',[['7','7 дней'],['month','Этот месяц'],['30','30 дней'],['84','12 недель'],['all','Вся история']],period)}</div>
       ${!sessions.length ? '<p>За этот период нет загруженных тренировок.</p>' : `
         <div class="lyfta-totals">${[[sessions.length,'Тренировок'],[volume,'Объём по Lyfta'],[unique,'Разных упражнений']].map(([value,label])=>
           `<div><strong>${number(value)}</strong>${label}</div>`).join('')}</div>
+        <div class="ly-figures">
+          <section class="ly-trend"><h2>Ритм занятий</h2>
+            <div class="plan-tabs">${tabs('lyfta-metric',[['count','Тренировки'],['volume','Объём']],metric)}</div>
+            ${trendChart(rows,period,metric)}
+          </section>
+          ${muscleChart(sessions)}
+        </div>
         ${top.length ? `<h3 class="caps">В скольких тренировках встречалось упражнение</h3>
           ${top.map(([name,count])=>`<div class="lyfta-row"><span>${escape(name)}</span><progress max="${sessions.length}" value="${count}" aria-label="${escape(name)}"></progress><b>${count}</b></div>`).join('')}` : ''}
         <h3 class="caps">История занятий</h3>
@@ -150,7 +159,7 @@ export function healthView(state, day, view, forDay, taskRows) {
       [`${weekly.filter(item=>item.done).length}/${weekly.length}`,'на этой неделе'],[monthly.length,'за месяц'],[durationText(mins*60),'времени за месяц']
     ],'sage')}
     <div class="editorial-tabs">${tabs('health-inner',[...projectSections.health.lists.slice(0,3).map(([name,id])=>[id,name]),['lyfta','Lyfta']],view.healthInner)}</div>
-    ${view.healthInner==='lyfta' ? lyftaPanel(view.lyftaPeriod) :
+    ${view.healthInner==='lyfta' ? lyftaPanel(view.lyftaPeriod,view.lyftaMetric) :
       view.healthInner==='training' ? `<section class="card training-panel">
       <div class="card-heading"><h2>${displayDate(monday)} – ${displayDate(days.at(-1))}</h2><div class="plan-tabs">
       ${button('local-day','',{symbol:'left',style:'outline icon-button small',data:dayData(shiftDay(day,-7)),title:'Неделя тренировок назад'})}

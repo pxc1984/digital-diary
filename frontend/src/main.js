@@ -654,6 +654,7 @@ const actions = {
   },
   'health-inner':target=>{view.healthInner=target.dataset.tab;render();},
   'lyfta-period':target=>{view.lyftaPeriod=target.dataset.tab;render();},
+  'lyfta-metric':target=>{view.lyftaMetric=target.dataset.tab;render();},
   'lyfta-import':()=>editor('Тренировки из Lyfta',
     '<p class="dialog-description">Выбери JSON с тренировками Lyfta из чата. Повторные записи обновятся. История останется только в этом браузере и не войдёт в резервную копию дневника.</p><label class="field"><span>Файл из чата</span><input name="file" type="file" accept=".json,application/json" required></label>',
     async values=>{
