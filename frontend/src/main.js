@@ -15,6 +15,7 @@ import { booksView, growthExtras, healthView, mealLabels, symptoms } from './col
 import { journalControls } from './journal-controls.js';
 import { practiceShell, warmupQuestions, wordQuestions } from './practice.js';
 import { diaryStore, newId, validateData } from './store.js';
+import { lyftaKey, savedLyfta, readLyfta, mergeWorkouts } from './lyfta.js';
 import { authStore } from './auth.js';
 import { calendarClient, eventDay, formatEventTime } from './caldav.js';
 import { importCalendar } from './calendar.js';
@@ -652,6 +653,19 @@ const actions = {
     render();
   },
   'health-inner':target=>{view.healthInner=target.dataset.tab;render();},
+  'lyfta-period':target=>{view.lyftaPeriod=target.dataset.tab;render();},
+  'lyfta-import':()=>editor('Тренировки из Lyfta',
+    '<p class="dialog-description">Выбери JSON с тренировками Lyfta из чата. Повторные записи обновятся. История останется только в этом браузере и не войдёт в резервную копию дневника.</p><label class="field"><span>Файл из чата</span><input name="file" type="file" accept=".json,application/json" required></label>',
+    async values=>{
+      const rows=readLyfta(await values.get('file').text());
+      const key=lyftaKey(authStore.getToken());
+      localStorage.setItem(key,JSON.stringify(mergeWorkouts(savedLyfta(key),rows)));
+      view.lyftaPeriod='all';
+      render();
+      say('Статистика Lyfta обновлена');
+    }, {submitText:'Импортировать'}),
+  'lyfta-clear':()=>removeConfirm('Очистить историю Lyfta?', 'Из этого браузера исчезнут только импортированные тренировки. Записи в Lyfta сохранятся.',
+    ()=>{localStorage.removeItem(lyftaKey(authStore.getToken()));render();}),
   'local-day':target=>{
     selectDay(target.dataset.day);
     if (target.dataset.cycle) view.healthInner='cycle-day';

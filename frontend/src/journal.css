@@ -328,3 +328,14 @@
 .week-calendar .calendar-events { margin-top: 8px; }
 .calendar-details p { margin: 6px 0; font-size: 13px; }
 .calendar-details small { color: var(--muted); }
+.lyfta { overflow-wrap: anywhere; font-size: 14px; }
+.lyfta .plan-tabs { margin: 16px 0; flex-wrap: wrap; }
+.lyfta-totals { display: grid; grid-template-columns: repeat(auto-fit,minmax(125px,1fr)); gap: 8px; }
+.lyfta-totals div { background: #eaf0e4; border-radius: 15px; padding: 14px; font-size: 12px; }
+.lyfta-totals strong { display: block; font: 30px Oranienbaum,Georgia,serif; color: var(--green); }
+.lyfta h3.caps { margin: 24px 0 12px; }
+.lyfta-row { display: grid; grid-template-columns: 1fr 32% 3ch; align-items: center; gap: 10px; padding: 5px 0; }
+.lyfta progress { width: 100%; accent-color: #537348; }
+.lyfta details { border-bottom: 1px solid var(--line); }
+.lyfta summary { padding: 12px 0; cursor: pointer; font-weight: 600; }
+.lyfta ul { padding-left: 20px; line-height: 1.7; }
