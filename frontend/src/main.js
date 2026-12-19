@@ -15,7 +15,7 @@ import { booksView, growthExtras, healthView, mealLabels, symptoms } from './col
 import { journalControls } from './journal-controls.js';
 import { practiceShell, warmupQuestions, wordQuestions } from './practice.js';
 import { diaryStore, newId, validateData } from './store.js';
-import { lyftaKey, savedLyfta, readLyfta, mergeWorkouts } from './lyfta.js';
+import { lyftaKey, savedLyfta, readLyfta, mergeWorkouts, timeLabel } from './lyfta.js';
 import { authStore } from './auth.js';
 import { calendarClient, eventDay, formatEventTime } from './caldav.js';
 import { importCalendar } from './calendar.js';
@@ -655,6 +655,29 @@ const actions = {
   'health-inner':target=>{view.healthInner=target.dataset.tab;render();},
   'lyfta-period':target=>{view.lyftaPeriod=target.dataset.tab;render();},
   'lyfta-metric':target=>{view.lyftaMetric=target.dataset.tab;render();},
+  'lyfta-time':target=>{
+    const key=lyftaKey(authStore.getToken());
+    const id=Number(target.dataset.id);
+    const row=savedLyfta(key).find(item=>item.workoutId===id);
+    if(!row)return say('Обнови историю Lyfta.');
+    const fallback=row.durationSeconds ? timeLabel(row.durationSeconds) : row.timerSeconds ? timeLabel(row.timerSeconds)+' по таймерам' : 'время не указано';
+    editor('Время тренировки',`<p class="dialog-description">${escape(row.title)} · Из файла — ${fallback}.</p>`+
+      formField('Вся тренировка, минут','minutes',row.manualSeconds ? row.manualSeconds/60 : '',{type:'number',hint:'Оставь пустым, чтобы использовать время из файла.'})+
+      optionsField('Как учитывать за месяц','mode',[['auto','При совпадении даты и названия взять большее время'],['skip','Не добавлять — уже есть в плане'],['add','Добавить как отдельную тренировку']],row.timeMode??'auto'),
+      values=>{
+        const minutes=formText(values,'minutes');
+        if(minutes && (!Number.isInteger(+minutes)||+minutes<1||+minutes>1440))throw new Error('Введи целое число минут от 1 до 1440.');
+        const rows=savedLyfta(key);
+        const item=rows.find(entry=>entry.workoutId===id);
+        if(!item)throw new Error('Запись не найдена.');
+        if(minutes)item.manualSeconds=Number(minutes)*60;
+        else delete item.manualSeconds;
+        item.timeMode=formText(values,'mode');
+        localStorage.setItem(key,JSON.stringify(rows));
+        render();
+        say('Время обновлено');
+      });
+  },
   'lyfta-import':()=>editor('Тренировки из Lyfta',
     '<p class="dialog-description">Выбери JSON с тренировками Lyfta из чата. Повторные записи обновятся. История останется только в этом браузере и не войдёт в резервную копию дневника.</p><label class="field"><span>Файл из чата</span><input name="file" type="file" accept=".json,application/json" required></label>',
     async values=>{

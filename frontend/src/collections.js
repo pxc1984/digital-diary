@@ -1,17 +1,20 @@
 import { asDate, dateKey, displayDate, formatDay, monthKey, shiftDay, weekStart } from './dates.js';
 import { button, dayData, escape, itemData } from './ui.js';
 import { projectPanel, sectionHero, weekStrip } from './journal-views.js';
-import { booksFor, durationText, projectSections, projectsFor } from './journal-data.js';
+import { booksFor, projectSections, projectsFor } from './journal-data.js';
 import { icon } from './visuals.js';
-import { lyftaStats, savedLyfta, lyftaKey } from './lyfta.js';
+import { lyftaStats, savedLyfta, lyftaKey, monthTime, workoutTime, timeLabel } from './lyfta.js';
 import { authStore } from './auth.js';
 
 import { trendChart, muscleChart } from './lyfta-charts.js';
 
-function lyftaPanel(period = 'all', metric = 'count') {
-  let rows;
-  try { rows = savedLyfta(lyftaKey(authStore.getToken())); }
-  catch { return '<section class="card">Не удалось открыть историю Lyfta в этом браузере. Проверь доступ к хранилищу сайта и обнови страницу.</section>'; }
+function lyftaTime(row){
+  const {seconds,partial}=workoutTime(row);
+  return `${seconds?timeLabel(seconds):'Время не указано'}${partial?' по таймерам':''}${row.timeMode==='skip'?' · исключено из итога':''}`;
+}
+
+function lyftaPanel(rows,period = 'all', metric = 'count') {
+  if(!rows) return '<section class="card">Не удалось открыть историю Lyfta в этом браузере. Проверь доступ к хранилищу сайта и обнови страницу.</section>';
   const { sessions, volume, unique, top } = lyftaStats(rows, period);
   const number = n => n == null ? '—' : n.toLocaleString('ru-RU',{maximumFractionDigits:2});
   return `<section class="card training-panel lyfta">
@@ -32,7 +35,8 @@ function lyftaPanel(period = 'all', metric = 'count') {
         ${top.length ? `<h3 class="caps">В скольких тренировках встречалось упражнение</h3>
           ${top.map(([name,count])=>`<div class="lyfta-row"><span>${escape(name)}</span><progress max="${sessions.length}" value="${count}" aria-label="${escape(name)}"></progress><b>${count}</b></div>`).join('')}` : ''}
         <h3 class="caps">История занятий</h3>
-        ${sessions.map(row=>`<details><summary>${formatDay(row.performedAt.slice(0,10),{day:'numeric',month:'short',year:'numeric'})} · ${escape(row.title || 'Тренировка')}</summary>
+        ${sessions.map(row=>`<details><summary>${formatDay(row.performedAt.slice(0,10),{day:'numeric',month:'short',year:'numeric'})} · ${escape(row.title || 'Тренировка')} · ${lyftaTime(row)}</summary>
+          ${button('lyfta-time','Указать время',{style:'outline',data:itemData(row.workoutId)})}
           <p>Объём по Lyfta — ${number(row.totalVolume)}</p>
           <ul>${row.exercises.map(name=>`<li>${escape(name)}</li>`).join('')}</ul></details>`).join('')}`}
       <div class="plan-tabs"><small>В браузере сохранено тренировок из Lyfta — ${rows.length}</small>
@@ -154,12 +158,21 @@ export function healthView(state, day, view, forDay, taskRows) {
   const training=state.tasks.filter(item=>item.category==='training');
   const weekly=training.filter(item=>item.date>=monday&&item.date<=days.at(-1));
   const monthly=training.filter(item=>monthKey(item.date)===monthKey(day)&&item.done);
-  const mins=monthly.reduce((sum,item)=>sum+(item.duration ?? 0),0);
+  let workouts;
+  try { workouts=savedLyfta(lyftaKey(authStore.getToken())); }
+  catch { workouts=null; }
+  const time=monthTime(training,workouts??[],day);
   return `${top}${sectionHero('Тренировки','mon corps','Тренировки, прогулки и отдых на неделе.','heart',[
-      [`${weekly.filter(item=>item.done).length}/${weekly.length}`,'на этой неделе'],[monthly.length,'за месяц'],[durationText(mins*60),'времени за месяц']
+      [`${weekly.filter(item=>item.done).length}/${weekly.length}`,'на этой неделе'],[monthly.length,'по плану за месяц'],[timeLabel(time.total),'времени за месяц']
     ],'sage')}
+    ${workouts?.some(row=>monthKey(row.performedAt)===monthKey(day))?`<p class="month-total">
+      ${formatDay(day,{month:'long',year:'numeric'})} · План — ${timeLabel(time.plan)} · Lyfta — +${timeLabel(time.added)}.
+      ${time.partial?'Учтены таймеры подходов, полное время может быть больше.':''}
+      ${time.missing?`Без времени — ${time.missing}.`:''}
+      ${time.matched?'Для совпадений по дате и названию взято большее время.':''}
+      ${time.partial||time.missing?'Уточнить время можно в истории Lyfta.':''}</p>`:''}
     <div class="editorial-tabs">${tabs('health-inner',[...projectSections.health.lists.slice(0,3).map(([name,id])=>[id,name]),['lyfta','Lyfta']],view.healthInner)}</div>
-    ${view.healthInner==='lyfta' ? lyftaPanel(view.lyftaPeriod,view.lyftaMetric) :
+    ${view.healthInner==='lyfta' ? lyftaPanel(workouts,view.lyftaPeriod,view.lyftaMetric) :
       view.healthInner==='training' ? `<section class="card training-panel">
       <div class="card-heading"><h2>${displayDate(monday)} – ${displayDate(days.at(-1))}</h2><div class="plan-tabs">
       ${button('local-day','',{symbol:'left',style:'outline icon-button small',data:dayData(shiftDay(day,-7)),title:'Неделя тренировок назад'})}
