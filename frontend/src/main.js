@@ -8,6 +8,8 @@ import '@fontsource/cormorant-garamond/cyrillic-400-italic.css';
 import '@fontsource/cormorant-garamond/latin-400-italic.css';
 import './style.css';
 import './journal.css';
+import './statistics.css';
+import { statisticsView } from './statistics-view.js';
 import { dateKey, displayDate, formatDay, monthKey, shiftDay, shiftMonth, weekStart } from './dates.js';
 import { clockText, projectSections, projectsFor, stopwatchSeconds, wordsFor } from './journal-data.js';
 import { habitsView, projectView, wordPage } from './journal-views.js';
@@ -76,6 +78,7 @@ function render() {
     button('growth-tab',title,{style:view.growthTab===key ? 'primary' : 'outline',data:`data-tab="${key}"`})).join('')}</div>
     ${view.growthTab === 'english' ? wordPage(state,'en',view) : view.growthTab==='books' ? booksView(state,view.bookTab) : project('grow')}`;
   const views = {
+    stats: () => statisticsView(state,selectedDay,view),
     today: () => todayView(state, selectedDay, view),
     week: () => weekView(state, selectedDay, view.calendar),
     habits: () => habitsView(state, selectedDay, view.month),
@@ -608,6 +611,10 @@ app.addEventListener('keydown', event => {
 });
 
 const actions = {
+  'stats-period':target=>{view.statsPeriod=target.dataset.tab;selectDay(dateKey());render();},
+  'stats-metric':target=>{view.statsMetric=target.dataset.tab;render();},
+  'stats-move':target=>{selectDay(target.dataset.day);render();},
+  'stats-month':target=>{view.statsPeriod='month';selectDay(target.dataset.day);render();},
   ...extraActions,
   'quick-add':quickAdd,
   'jump-calendar':()=>app.querySelector('.month-card')?.scrollIntoView({block:'start'}),

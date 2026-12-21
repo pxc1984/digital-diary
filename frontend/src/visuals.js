@@ -3,6 +3,7 @@ import dogPhoto from './journal-dog.webp';
 export { dogPhoto };
 
 const paths = {
+  stats: '<path d="M3 20h18M6 16v-5m6 5V4m6 12V8" stroke-width="2.5"/>',
   list: '<path d="M10 6h10M10 12h10M10 18h10M3 6l1 1 3-3M3 12l1 1 3-3M3 18l1 1 3-3"/>',
   words: '<path d="M4 4h16v12H9l-5 4zm4 5h8m-8 3h6"/>',
   idea: '<path d="M9 18h6m-5 3h4m-5-6c0-2-3-3-3-7a6 6 0 0 1 12 0c0 4-3 5-3 7"/>',

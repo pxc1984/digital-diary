@@ -1,0 +1,57 @@
+.st-page { container-type:inline-size; }
+.st-page .section-hero h1 { font-size:clamp(26px,8cqw,82px); }
+.st-page .section-stats { gap:16px; }
+.st-page .section-stats strong { font-size:clamp(25px,4cqw,42px); }
+.st-controls,.st-page .card-heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin:14px 0; }
+.st-grid { display:grid; grid-template-columns:1.2fr 1fr; gap:14px; }
+.st-page .card-heading { margin-top:0; }
+.st-page h2 { font:400 clamp(24px,3cqw,32px)/1.07 Oranienbaum,Georgia,serif; color:var(--green); }
+.st-page .st-note,.st-page details,.st-habits a { font-size:12px; color:#576353; line-height:1.55; margin:10px 0; }
+.st-page summary { cursor:pointer; font-weight:700; }
+.st-page details p { margin-top:8px; }
+.st-balance { display:flex; align-items:center; gap:20px; flex-wrap:wrap; }
+.st-ring { margin:8px auto; display:grid; place-items:center; width:clamp(145px,17cqw,210px); aspect-ratio:1; border-radius:50%; }
+.st-ring div { background:var(--surface); width:74%; aspect-ratio:1; border-radius:50%; display:grid; place-content:center; text-align:center; }
+.st-ring strong { font:400 clamp(19px,2.1cqw,26px) Oranienbaum,serif; }
+.st-ring small,.st-head { color:var(--muted); font-size:11px; }
+.st-table { flex:1 1 270px; min-width:0; font-size:12px; }
+.st-row { display:grid; grid-template-columns:1fr auto 54px; align-items:center; gap:6px; margin:10px 0; }
+.st-row span:not(:first-child) { text-align:right; font-variant-numeric:tabular-nums; }
+.st-row span:first-child i { display:inline-block; background:var(--ink); width:8px; height:8px; border-radius:50%; margin-right:6px; }
+.st-track { grid-column:1/-1; background:#edf0e9; border-radius:6px; }
+.st-track i { display:block; height:4px; background:var(--ink); border-radius:6px; }
+.st-garden { background:#fffdf7; }
+.st-calendar,.st-dots { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:5px; text-align:center; }
+.st-calendar { max-width:440px; margin:18px auto; }
+.st-calendar small,.st-year small { font-size:11px; color:#596754; }
+.st-calendar button,.st-year button { border:0; border-radius:12px; padding:0; background:#f0f0e9; }
+.st-calendar button { position:relative; height:clamp(34px,4.6cqw,52px); font-size:12px; }
+.st-calendar button:hover,.st-year button:hover { outline:1px solid #72896b; }
+.st-calendar .seed,.st-dots .seed,.st-key .seed:before { background:#f1d8cc; }
+.st-calendar .bud,.st-dots .bud,.st-key .bud:before { background:#ded4ed; }
+.st-calendar .bloom { background:#e9efdf; color:#fff; font-weight:800; }
+.st-calendar svg { position:absolute; inset:0; margin:auto; width:94%; height:94%; color:#66805a; }
+.st-calendar svg circle { fill:#526e48; }
+.st-calendar span { position:relative; }
+.st-year { display:grid; grid-template-columns:repeat(auto-fit,minmax(85px,1fr)); gap:6px; }
+.st-year button { font-size:12px; padding:6px; background:#f5f4ed; }
+.st-dots { gap:2px; margin:6px auto; width:70px; min-height:50px; align-content:start; }
+.st-dots i,.st-key span:before { width:8px; height:8px; border-radius:50%; background:#deded6; }
+.st-dots .bloom,.st-key .bloom:before { background:#66805a; }
+.st-key { display:flex; gap:10px; flex-wrap:wrap; font-size:11px; margin-top:14px; }
+.st-key span:before { content:''; display:inline-block; margin-right:4px; }
+.st-week { background:#f5f0f8; }
+.st-bars { display:flex; align-items:end; gap:6px; min-height:136px; }
+.st-bars div { flex:1; display:grid; justify-items:center; gap:5px; font-size:12px; }
+.st-bars i { width:70%; max-width:42px; border-radius:9px 9px 3px 3px; background:#9983b2; min-height:2px; }
+.st-habits { background:#edf2e8; }
+.st-habit { display:flex; justify-content:space-between; gap:8px; border-top:1px solid #d6e0d1; padding:9px 0; font-size:13px; overflow-wrap:anywhere; }
+.st-habit b { white-space:nowrap; }
+.st-habits a { display:inline-block; }
+@container (max-width:760px) {
+  .st-grid { grid-template-columns:1fr; }
+  .st-page .section-stats { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .st-page .section-stats div { border:0; }
+  .st-page .section-hero .seal { right:12px; }
+  .st-page .st-controls .button { font-size:11px; padding-inline:9px; }
+}

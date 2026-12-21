@@ -8,6 +8,7 @@ export { button, escape, labels } from './ui.js';
 export { authView } from './auth-view.js';
 
 export const pages = {
+  stats: ['Статистика','stats'],
   today: ['Главная', 'today'], week: ['Неделя и задачи', 'calendar'], goals: ['Цели', 'target'],
   habits: ['Привычки', 'list'], french: ['Французский', 'words'], growth: ['Развитие', 'idea'],
   creative: ['Блог и контент', 'film'], health: ['Здоровье', 'heart'],
@@ -39,7 +40,7 @@ export function header(page) {
   return `<header class="journal-rail"><div class="rail-inner">
     <a class="brand" href="#today" aria-label="yulia"><strong>yulia</strong><span class="brand-dot" aria-hidden="true"></span></a>
     <nav aria-label="Разделы">
-      <div class="nav-group"><p>Общее</p>${links(['today', 'week', 'habits'])}</div>
+      <div class="nav-group"><p>Общее</p>${links(['today', 'week', 'habits','stats'])}</div>
       <div class="nav-group"><p>Проекты</p>${links(['french', 'growth', 'creative', 'health', 'care', 'goals', 'vocal'])}</div>
     </nav>
     ${button('settings', 'Настройки и данные', { symbol: 'gear', style: 'rail-settings', title: 'Настройки и данные' })}
